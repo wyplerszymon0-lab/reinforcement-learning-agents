@@ -143,6 +143,41 @@ What this does not show:
 2. **It does not show which way the cause runs.** Overestimation and a failing policy go together: the Double DQN seed with the weakest policy (310) also has the highest Q. Inflated targets can drive a bad policy, and a bad policy also makes the actual return low.
 3. **The figures for all states depend on how a time limit is handled.** CartPole stops at 500 steps, so near the cut the actual return falls to zero while Q correctly stays high. `q_bias.py` leaves out the last 299 steps of such episodes, where γ to the remaining steps still exceeds 5 %. The start-state figures above do not depend on that choice. Per-step figures are in [`results/ablations/q_bias.json`](results/ablations/q_bias.json).
 
+### How sure is DQN vs PPO with 3 seeds? (issue #22)
+
+The table above gives mean ± std over 3 seeds. This section applies the methods recommended by Agarwal et al. (2021), ["Deep Reinforcement Learning at the Edge of the Statistical Precipice"](https://arxiv.org/abs/2108.13264):
+
+- the interquartile mean (IQM) of normalized scores,
+- stratified bootstrap confidence intervals,
+- the probability that a run of one algorithm beats a run of the other.
+
+[`src/evaluation/stats.py`](src/evaluation/stats.py) implements them in numpy. Its point estimates match the authors' package `rliable` exactly, and its intervals match to within 0.02 ([test fixture](tests/fixtures/make_rliable_reference.py)).
+
+```bash
+python scripts/stats_report.py   # re-evaluates the 12 models (~1 min), writes results/STATS.md
+```
+
+Every model is replayed on the same 100 evaluation episodes as in training, and the means match `results/runs/*.json` exactly. Scores are normalized so that 0 is a random policy on those episodes (CartPole 23.5, LunarLander −189.8) and 1 is the solve threshold. Full tables are in [`results/STATS.md`](results/STATS.md).
+
+| Over both environments | DQN | PPO |
+| :--- | ---: | ---: |
+| Mean normalized score [95% CI] | 0.97 [0.84, 1.05] | 1.08 [1.07, 1.09] |
+| IQM [95% CI] | 1.04 [0.84, 1.05] | 1.07 [1.07, 1.09] |
+| P(PPO run > DQN run) [95% CI] | 0.92 [0.75, 1.00] | |
+| Exact permutation p, one-sided | 0.010 | |
+
+- **PPO is ahead, and over both environments that is unlikely to be chance.** A PPO run beats a DQN run on the same task in 92% of pairs. Only 4 of the 400 ways to reshuffle the runs within each environment do as well (p = 0.010).
+- **In one environment alone, 3 seeds cannot show it.** On LunarLander every PPO run beats every DQN run (235–247 against 213–221). Even so, p = 0.05, the smallest value 3 runs against 3 can give: only 20 splits exist. On CartPole P = 0.83 and p = 0.20, which rests on one weak DQN seed (310) and ties at 500.
+- **The bootstrap interval looks surer than it is.** Resampling 3 seeds can draw only 10 different sets, and the interval never reaches past the worst or best seed. On LunarLander, P(PPO > DQN) comes out as [1.00, 1.00] only because no resample reverses the order.
+- **IQM and mean differ for DQN** (1.04 against 0.97). Pooled over both environments, IQM drops the lowest and highest of the 6 runs, and the lowest is the weak CartPole seed. Within one environment, 3 runs leave nothing to trim, so the IQM equals the mean.
+- **For DQN on CartPole, more seeds would help and more episodes would not.** 79% of the variance of its evaluation returns lies between seeds: seed means vary by 85 points (std) and episodes within a seed by 44. On LunarLander it is the reverse: seed means vary by 4–5 points (std) and single episodes by 32–81, so the between-seed share is 0.2–2.7%.
+
+What this does not show:
+
+1. **Two environments are a small benchmark.** The overall p-value counts both equally. It says PPO did better on these two tasks, not that it is the better algorithm.
+2. **This is final performance only.** DQN needs about 4× fewer environment steps to solve LunarLander, and that is not in these scores.
+3. **PPO on CartPole sits at the 500-step ceiling on every seed,** so its spread there is zero by construction, not because it is perfectly stable.
+
 ---
 
 
@@ -243,13 +278,15 @@ $$\hat{A}_t^{\text{GAE}(\gamma,\lambda)} = \sum_{l=0}^{\infty} (\gamma\lambda)^l
 │   │   └── loggers.py          # optional TensorBoard scalar logger
 │   └── evaluation/
 │       ├── evaluator.py        # Greedy evaluation with trajectory collection
-│       └── plotting.py         # Training curves, comparisons, distributions
-├── tests/                      # 112 pytest tests
+│       ├── plotting.py         # Training curves, comparisons, distributions
+│       └── stats.py            # IQM, bootstrap CIs, P(X > Y), permutation test
+├── tests/                      # 122 pytest tests
 ├── scripts/
 │   ├── train.py                # train one algo/env/seed from config.yaml
 │   ├── make_report.py          # plots, GIFs and RESULTS.md from all runs
 │   ├── robustness.py           # evaluation under observation noise
 │   ├── q_bias.py               # Q-values against the returns actually obtained
+│   ├── stats_report.py         # how sure DQN vs PPO is: IQM, intervals, P(X > Y)
 │   └── enjoy.py                # watch a trained agent play
 ├── notebooks/
 │   └── dqn_vs_ppo_comparison.ipynb
@@ -258,7 +295,8 @@ $$\hat{A}_t^{\text{GAE}(\gamma,\lambda)} = \sum_{l=0}^{\infty} (\gamma\lambda)^l
 │   ├── models/                 # weights of the best seed per algo/env
 │   ├── ablations/<tag>/        # runs and models trained with --set ... --tag <tag>
 │   ├── plots/  gifs/           # generated figures
-│   └── RESULTS.md              # generated results table
+│   ├── RESULTS.md              # generated results table
+│   └── STATS.md                # generated comparison statistics (issue #22)
 └── config.yaml                 # all hyperparameters (single source of truth)
 ```
 

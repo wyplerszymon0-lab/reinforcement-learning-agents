@@ -13,6 +13,10 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - `scripts/q_bias.py` compares each DQN's Q-values with the returns it actually gets.
   Without Double DQN, 2 of 3 CartPole seeds overestimate far above the possible
   maximum; with it, the bias is smaller but still there (#19).
+- `scripts/stats_report.py` and `src/evaluation/stats.py`: IQM, stratified bootstrap
+  intervals, P(PPO > DQN) and an exact permutation test, checked against `rliable`.
+  PPO beats DQN in 92% of run pairs (p = 0.010 over both environments), but 3 seeds
+  in one environment cannot go below p = 0.05 (#22).
 
 ### Changed
 
