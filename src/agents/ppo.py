@@ -173,7 +173,8 @@ class PPOAgent(BaseAgent):
         for _ in range(self.update_epochs):
             np.random.shuffle(indices)
             for start in range(0, self.batch_size, self.minibatch_size):
-                mb_idx = indices[start : start + self.minibatch_size]
+                # numpy shuffles (same random stream as before); torch indexes with a tensor
+                mb_idx = torch.as_tensor(indices[start : start + self.minibatch_size], device=states.device)
 
                 mb_states = states[mb_idx]
                 mb_actions = actions[mb_idx]
