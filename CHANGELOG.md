@@ -20,6 +20,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- CI installs exact versions from `requirements-ci.txt` (Dependabot raises them) and caches
+  `.mypy_cache`: since torch 2.16 a cold type check takes about 20 minutes (#24).
 - PPO on LunarLander retuned: 16 environments x 1,024 steps per update in minibatches
   of 64, no value-loss clipping, entropy coefficient 0.005, 2M step budget. Solves
   3/3 seeds (was 1/3) and 3/3 fresh seeds; the tuning history is in

@@ -340,6 +340,20 @@ python scripts/bench_vector.py --env lunarlander --envs 1 4 8   # measure it
 jupyter notebook notebooks/dqn_vs_ppo_comparison.ipynb
 ```
 
+### Continuous integration
+
+Every push and pull request runs `pytest` and `mypy` ([`ci.yml`](.github/workflows/ci.yml)). CI installs exact versions from [`requirements-ci.txt`](requirements-ci.txt). `requirements.txt` keeps lower bounds for local installs. Dependabot raises the pins in a weekly pull request, so an upgrade shows its effect before it reaches `main`.
+
+The pins came after a release broke CI unannounced (issue #24). With unpinned installs, torch 2.16 failed the type check on `ppo.py` (fixed in #23) and made it far slower: CI on `main` went from 1.5 min to 21 min, 20 of them in `mypy`. Measured locally on a cold cache:
+
+| torch | mypy | Cold `mypy` |
+|---|---|---|
+| 2.14.1 | 2.4.0 | 50 s |
+| 2.16.0 | 2.4.0 | > 5 min (stopped) |
+| 2.16.0 | 2.5.0 | > 9.5 min (stopped) |
+
+So CI caches `.mypy_cache` (about 7 MB), keyed on `requirements-ci.txt` and `mypy.ini`. Only a change to either pays the cold run. On the pull request that added it, the cold run's type check took 23 min. A re-run on the cache took 1 s, and the whole job 69 s. The type check itself is unchanged: torch's types are still followed, and they caught the #23 error.
+
 ### TensorBoard
 
 With `--tensorboard`, training writes TensorBoard scalars next to the usual JSON results. Every point uses the environment step as its x-axis, so DQN and PPO runs line up:
