@@ -352,7 +352,7 @@ The pins came after a release broke CI unannounced (issue #24). With unpinned in
 | 2.16.0 | 2.4.0 | > 5 min (stopped) |
 | 2.16.0 | 2.5.0 | > 9.5 min (stopped) |
 
-So CI caches `.mypy_cache`, keyed on `requirements-ci.txt` and `mypy.ini`. Only a change to either pays the cold run. The type check itself is unchanged: torch's types are still followed, and they caught the #23 error.
+So CI caches `.mypy_cache` (about 7 MB), keyed on `requirements-ci.txt` and `mypy.ini`. Only a change to either pays the cold run. On the pull request that added it, the cold run's type check took 23 min. A re-run on the cache took 1 s, and the whole job 69 s. The type check itself is unchanged: torch's types are still followed, and they caught the #23 error.
 
 ### TensorBoard
 
