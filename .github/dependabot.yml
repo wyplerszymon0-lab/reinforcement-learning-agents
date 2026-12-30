@@ -1,7 +1,8 @@
 # Keeps dependencies current: https://docs.github.com/code-security/dependabot
 version: 2
 updates:
-  # requirements use lower bounds (>=), so only raise one when a fix needs it.
+  # requirements.txt uses lower bounds (>=), raised only when a fix needs it;
+  # requirements-ci.txt pins exact versions, so every release arrives as a PR (issue #24).
   - package-ecosystem: pip
     directory: /
     schedule:

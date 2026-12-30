@@ -1,0 +1,14 @@
+# Exact versions for CI (issue #24): an upgrade comes as a Dependabot pull request that shows
+# its own effect on the tests, the type check and the run time. The mypy cache is keyed on
+# this file, so only a change here pays the slow cold type check of torch (about 20 min since
+# torch 2.16). requirements.txt keeps the lower bounds for local installs.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+gymnasium[box2d]==1.4.0
+numpy==2.6.0
+matplotlib==3.11.2
+pyyaml==6.0.5
+imageio==2.39.0
+tensorboard==2.22.0
+pytest==9.2.0
+mypy==2.5.0
